@@ -97,7 +97,8 @@ function PendingInviteNode({ invite, accepting, onAccept, onDecline }) {
       <div className={`conn-actions ${accepting ? "connecting" : ""}`}>
         <button
           className="conn-action-btn"
-          title={t("app.acceptInvitation")}
+          aria-label={t("app.acceptInvitation")}
+          data-tooltip={t("app.acceptInvitation")}
           disabled={accepting}
           onClick={(e) => {
             e.stopPropagation();
@@ -108,7 +109,8 @@ function PendingInviteNode({ invite, accepting, onAccept, onDecline }) {
         </button>
         <button
           className="conn-action-btn delete"
-          title={t("app.declineInvitation")}
+          aria-label={t("app.declineInvitation")}
+          data-tooltip={t("app.declineInvitation")}
           disabled={accepting}
           onClick={(e) => {
             e.stopPropagation();
@@ -152,6 +154,7 @@ function LeftSidebar({
   const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const [emptyCtx, setEmptyCtx] = useState(null);
+  const connectedTabs = tabs.filter((tab) => !tab.disconnected);
 
   const handleEmptyAreaContextMenu = (e) => {
     if (e.target === e.currentTarget) {
@@ -180,14 +183,16 @@ function LeftSidebar({
           <div className="sidebar-header-actions">
             <button
               className="sidebar-icon-btn"
-              title={t("app.newConnection")}
+              aria-label={t("app.newConnection")}
+              data-tooltip={t("app.newConnection")}
               onClick={onNewConnection}
             >
               <LuPlus />
             </button>
             <button
               className="sidebar-icon-btn"
-              title={t("app.newFolder")}
+              aria-label={t("app.newFolder")}
+              data-tooltip={t("app.newFolder")}
               onClick={onNewFolder}
             >
               <FaFolder />
@@ -242,7 +247,7 @@ function LeftSidebar({
                     key={c.id}
                     connection={{
                       ...c,
-                      online: tabs.filter((tab) => tab.connectionId === c.id).length,
+                      online: connectedTabs.filter((tab) => tab.connectionId === c.id).length,
                     }}
                     connecting={protocols.some(protocol => !!connectingIds[connectionKey(c.id, protocol)])}
                     connectingProtocols={Object.fromEntries(protocols.map(protocol => [protocol, !!connectingIds[connectionKey(c.id, protocol)]]))}
@@ -275,7 +280,7 @@ function LeftSidebar({
                     key={c.id}
                     connection={{
                       ...c,
-                      online: tabs.filter((tab) => tab.connectionId === c.id).length,
+                      online: connectedTabs.filter((tab) => tab.connectionId === c.id).length,
                     }}
                     connecting={protocols.some(protocol => !!connectingIds[connectionKey(c.id, protocol)])}
                     connectingProtocols={Object.fromEntries(protocols.map(protocol => [protocol, !!connectingIds[connectionKey(c.id, protocol)]]))}
@@ -1141,7 +1146,7 @@ function App() {
             <button
               className="topbar-update-badge"
               onClick={() => setAccountModalOpen(true)}
-              title={
+              data-tooltip={
                 updateRelease.Version
                   ? t("app.updateAvailableVersion", { version: updateRelease.Version })
                   : t("app.updateAvailable")
@@ -1154,7 +1159,7 @@ function App() {
           <button
             className="topbar-account-btn"
             onClick={() => setAccountModalOpen(true)}
-            title={accountStatus?.loggedIn ? accountStatus.email : t("app.signInToSync")}
+            data-tooltip={accountStatus?.loggedIn ? accountStatus.email : t("app.signInToSync")}
           >
             {accountStatus?.loggedIn ? (
               <>
@@ -1291,14 +1296,16 @@ function App() {
                   <div className="files-header-actions">
                     <button
                       className="files-header-btn"
-                      title={t("app.parentDirectory")}
+                      aria-label={t("app.parentDirectory")}
+                      data-tooltip={t("app.parentDirectory")}
                       onClick={() => fileTreeRef.current?.goParent()}
                     >
                       <FaLevelUpAlt />
                     </button>
                     <button
                       className="files-header-btn"
-                      title={t("app.uploadHere")}
+                      aria-label={t("app.uploadHere")}
+                      data-tooltip={t("app.uploadHere")}
                       onClick={uploadFile}
                     >
                       <MdUploadFile />
@@ -1405,7 +1412,8 @@ function App() {
                           </button>
                           <button
                             className="terminal-close-btn"
-                            title={t("common.close")}
+                            aria-label={t("common.close")}
+                            data-tooltip={t("common.close")}
                             onClick={() => handleCloseTab(activeTabData.id)}
                           >
                             <FaTimes />

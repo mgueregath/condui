@@ -46,7 +46,7 @@ export default function ImagesView({ images, containers, query, busy, onDelete }
   <div className="dx-table-wrap"><table className="dx-table dx-images-table">
    <colgroup><col className="dx-col-select" /><col className="dx-col-image" /><col className="dx-col-created" /><col className="dx-col-size" /><col /><col className="dx-col-actions" /></colgroup>
    <thead><tr>
-    <th><label><input ref={selectAll} type="checkbox" checked={allSelected} disabled={busy || !selectable.length} onChange={toggleAll} aria-label={t(allSelected ? "deselectAll" : "selectAll")} title={t(allSelected ? "deselectAll" : "selectAll") + " - " + t("selectVisible")} /></label></th>
+    <th><label><input ref={selectAll} type="checkbox" checked={allSelected} disabled={busy || !selectable.length} onChange={toggleAll} aria-label={t(allSelected ? "deselectAll" : "selectAll")} data-tooltip={t(allSelected ? "deselectAll" : "selectAll") + " - " + t("selectVisible")} /></label></th>
     {["image", "created", "size", "usage", "actions"].map(key => <th key={key}>{t(key)}</th>)}
    </tr></thead>
    <tbody>{rows.map(({image, refs}) => <tr key={image.Id}>
@@ -55,7 +55,7 @@ export default function ImagesView({ images, containers, query, busy, onDelete }
     <td title={new Date(image.Created).toLocaleString(i18n.language)}>{new Date(image.Created).toLocaleDateString(i18n.language)}<small>{new Date(image.Created).toLocaleTimeString(i18n.language)}</small></td>
     <td>{(image.Size / 1024 / 1024).toFixed(1)} MiB</td>
     <td>{refs.length ? <ul className="dx-image-usage">{refs.map(container => <li key={container.Id} title={containerName(container) + " (" + container.State.Status + ")"}>{containerName(container)} ({container.State.Status})</li>)}</ul> : t("unused")}</td>
-    <td><button type="button" title={t("delete")} className="btn-secondary dx-delete" disabled={busy || !!refs.length} onClick={() => onDelete([image])}><FaTrash /></button></td>
+    <td><button type="button" aria-label={t("delete")} data-tooltip={t("delete")} className="btn-secondary dx-delete" disabled={busy || !!refs.length} onClick={() => onDelete([image])}><FaTrash /></button></td>
    </tr>)}</tbody>
   </table></div>
   {!rows.length && <p>{t("emptyImages")}</p>}

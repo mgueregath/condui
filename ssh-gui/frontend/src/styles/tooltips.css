@@ -1,0 +1,19 @@
+.condui-tooltip {
+  position: fixed;
+  z-index: 100001;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-elevated, var(--surface));
+  color: var(--text-primary, var(--text));
+  box-shadow: 0 2px 8px rgb(0 0 0 / 24%);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+button[data-tooltip]:disabled {
+  pointer-events: auto;
+}

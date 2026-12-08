@@ -103,6 +103,9 @@
 .dx-icon[data-action="start"] { --stack-action-color: var(--green); }
 .dx-icon[data-action="stop"] { --stack-action-color: var(--red); }
 .dx-icon[data-action="restart"] { --stack-action-color: var(--yellow); }
+.dx-icon[data-action="pull"] { --stack-action-color: var(--accent); }
+.dx-icon[data-action="up"] { --stack-action-color: var(--green); }
+.dx-icon[data-action="down"] { --stack-action-color: var(--red); }
 
 .dx-icon[data-action]:hover:not(:disabled) {
   background: var(--stack-action-color);

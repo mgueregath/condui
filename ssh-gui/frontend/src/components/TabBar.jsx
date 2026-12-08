@@ -48,7 +48,8 @@ export default function TabBar({
           {tab.disconnected && tab.connectionId && onReconnect && (
             <button
               className="tab-reconnect"
-              title={t("tabs.reconnect")}
+              aria-label={t("tabs.reconnect")}
+              data-tooltip={t("tabs.reconnect")}
               disabled={!!connectingIds[connectionKey(tab.connectionId, tab.type || "ssh")]}
               onClick={(e) => {
                 e.stopPropagation();
@@ -74,7 +75,8 @@ export default function TabBar({
       {onOpenLocalTerminal && (
         <button
           className="tab-add"
-          title={t("app.openLocalTerminal")}
+          aria-label={t("app.openLocalTerminal")}
+          data-tooltip={t("app.openLocalTerminal")}
           onClick={onOpenLocalTerminal}
           disabled={!!connectingIds["__local"]}
         >

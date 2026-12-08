@@ -254,10 +254,10 @@ export default function DbExplorer({ sessionId, dbType, port }) {
         <span className="db-explorer-port">:{port}</span>
         {currentDb && <span className="db-explorer-db">/{currentDb}</span>}
         <div style={{ flex: 1 }} />
-        <button className="db-explorer-btn" title={t("database.reloadDatabases")} onClick={() => DbListDatabases(connId).then(dbs => setDatabases(dbs || []))}>
+        <button className="db-explorer-btn" aria-label={t("database.reloadDatabases")} data-tooltip={t("database.reloadDatabases")} onClick={() => DbListDatabases(connId).then(dbs => setDatabases(dbs || []))}>
           <LuRefreshCw />
         </button>
-        <button className="db-explorer-btn disconnect" onClick={disconnect} title={t("database.disconnect")}>⏏ {t("database.disconnect")}</button>
+        <button className="db-explorer-btn disconnect" onClick={disconnect} data-tooltip={t("database.disconnect")}>⏏ {t("database.disconnect")}</button>
       </div>
 
       <div className="db-explorer-body">

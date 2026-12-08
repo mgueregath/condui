@@ -451,6 +451,14 @@
     "noContainers": "No se encontraron contenedores remotos.",
     "searchContainers": "Buscar contenedores…",
     "noContainerResults": "No hay contenedores que coincidan con la búsqueda.",
+    "dockerControl": {
+      "start": "Iniciar contenedor",
+      "stop": "Detener contenedor",
+      "restart": "Reiniciar contenedor",
+      "confirm": "La acción se aplicará al contenedor «{{name}}».",
+      "pending": "Ejecutando la acción de Docker…",
+      "failed": "No se pudo completar la acción de Docker."
+    },
     "viewDockerLogs": "Ver registros en una ventana externa",
     "virtualboxUnavailable": "VirtualBox no está instalado en este servidor",
     "noVms": "No se encontraron máquinas virtuales",

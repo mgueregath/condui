@@ -3,7 +3,7 @@ import i18n from "../../i18n";
 i18n.addResourceBundle("es", "dockerExplorer", {
   "cancel": "Cancelar",
   "confirm": "Confirmar",
-  "stackNote": "Las acciones Compose controlan los contenedores existentes del stack completo. Swarm muestra solo contenedores locales; su control corresponde al orquestador.",
+  "stackNote": "Las acciones de Compose se aplican al proyecto completo. La vista de Swarm muestra los contenedores locales.",
   "emptyContainers": "No hay contenedores que mostrar.",
   "ungrouped": "Sin agrupación",
   "running": "Activo",
@@ -25,20 +25,26 @@ i18n.addResourceBundle("es", "dockerExplorer", {
     "confirm": "Se eliminarán las redes seleccionadas.",
     "deleted": "Redes eliminadas."
   },
+  "notDeployed": "Sin desplegar",
+  "deploy": {
+    "pull": "Descargar las imágenes del stack",
+    "up": "Levantar el stack en segundo plano",
+    "down": "Desmontar el stack",
+    "downConfirm": "Se detendrán y quitarán los contenedores y las redes gestionadas por Compose del stack «{{name}}». Se conservarán los volúmenes y la configuración del proyecto."
+  },
   "compose": {
-    "show": "Ver archivos Compose",
-    "readOnly": "Solo lectura. La edición del stack estará disponible más adelante.",
+    "show": "Editar archivos Compose",
     "hide": "Ocultar archivos Compose",
+    "discardConfirm": "¿Descartar los cambios sin guardar?",
     "missing": "Docker no informa la ubicación del archivo Compose de este stack.",
     "loading": "Leyendo archivo...",
     "failed": "No se pudo leer el archivo Compose.",
     "local": "Se detectaron Portainer Server y Portainer Agent en este host. Si el stack se administra desde otro servidor, el archivo Compose puede estar allí.",
-    "remote": "Se detectó Portainer Agent. El archivo Compose puede estar en el sistema donde se ejecuta Portainer Server.",
-    "empty": "El archivo está vacío."
+    "remote": "Se detectó Portainer Agent. El archivo Compose puede estar en el sistema donde se ejecuta Portainer Server."
   },
-  "start": "Iniciar contenedores detenidos del stack",
-  "stop": "Detener contenedores activos del stack",
-  "restart": "Reiniciar contenedores activos del stack",
+  "start": "Iniciar los servicios existentes del stack",
+  "stop": "Detener los servicios del stack",
+  "restart": "Reiniciar los servicios del stack",
   "refresh": "Actualizar",
   "container": "Contenedor",
   "service": "Servicio",
@@ -66,7 +72,7 @@ i18n.addResourceBundle("es", "dockerExplorer", {
   "working": "Aplicando cambios...",
   "refreshFailed": "No se pudo actualizar",
   "actionDone": "Accion completada.",
-  "stackConfirm": "La accion se aplicara a los contenedores activos del stack \"{{name}}\".",
+  "stackConfirm": "La acción se aplicará a los servicios del stack \"{{name}}\".",
   "deleteTitle": "Eliminar imágenes sin uso",
   "deleteDescription": "Se eliminarán las imágenes seleccionadas sin forzar. Las capas compartidas pueden reducir el espacio recuperado.",
   "deleted": "Imágenes eliminadas.",
@@ -78,7 +84,7 @@ i18n.addResourceBundle("es", "dockerExplorer", {
 i18n.addResourceBundle("en", "dockerExplorer", {
   "cancel": "Cancel",
   "confirm": "Confirm",
-  "stackNote": "Compose actions control existing containers in the entire stack. Swarm shows local containers only; its orchestrator manages their lifecycle.",
+  "stackNote": "Compose actions apply to the entire project. The Swarm view shows local containers.",
   "emptyContainers": "No containers to display.",
   "ungrouped": "Ungrouped",
   "running": "Running",
@@ -100,20 +106,26 @@ i18n.addResourceBundle("en", "dockerExplorer", {
     "confirm": "The selected networks will be removed.",
     "deleted": "Networks deleted."
   },
+  "notDeployed": "Not deployed",
+  "deploy": {
+    "pull": "Download the stack images",
+    "up": "Bring up the stack in the background",
+    "down": "Tear down the stack",
+    "downConfirm": "The containers and networks managed by Compose for stack “{{name}}” will be stopped and removed. The volumes and project configuration will be retained."
+  },
   "compose": {
-    "show": "View Compose files",
-    "readOnly": "Read only. Stack editing will be available later.",
+    "show": "Edit Compose files",
     "hide": "Hide Compose files",
+    "discardConfirm": "Discard unsaved changes?",
     "missing": "Docker does not report the Compose file location for this stack.",
     "loading": "Reading file...",
     "failed": "Could not read the Compose file.",
     "local": "Portainer Server and Portainer Agent were detected on this host. If another server manages the stack, the Compose file may be there.",
-    "remote": "Portainer Agent was detected. The Compose file may be on the host running Portainer Server.",
-    "empty": "The file is empty."
+    "remote": "Portainer Agent was detected. The Compose file may be on the host running Portainer Server."
   },
-  "start": "Start stopped containers in this stack",
-  "stop": "Stop running containers in this stack",
-  "restart": "Restart running containers in this stack",
+  "start": "Start existing services in this stack",
+  "stop": "Stop the services in this stack",
+  "restart": "Restart the services in this stack",
   "refresh": "Refresh",
   "container": "Container",
   "service": "Service",
@@ -141,7 +153,7 @@ i18n.addResourceBundle("en", "dockerExplorer", {
   "working": "Applying changes...",
   "refreshFailed": "Could not refresh",
   "actionDone": "Action completed.",
-  "stackConfirm": "This action applies to running containers in stack \"{{name}}\".",
+  "stackConfirm": "This action applies to the services in stack \"{{name}}\".",
   "deleteTitle": "Delete unused images",
   "deleteDescription": "Selected images will be removed without forcing. Shared layers may reduce the space recovered.",
   "deleted": "Images deleted.",

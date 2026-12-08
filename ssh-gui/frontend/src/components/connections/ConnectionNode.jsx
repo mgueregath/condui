@@ -143,7 +143,8 @@ export default function ConnectionNode({
             <button
               type="button"
               className="conn-pending-badge"
-              title={t("connection.passwordPending")}
+              aria-label={t("connection.passwordPending")}
+              data-tooltip={t("connection.passwordPending")}
               onClick={(e) => {
                 e.stopPropagation();
                 onUnlockPending?.(connection);
@@ -169,7 +170,8 @@ export default function ConnectionNode({
       <div className={`conn-actions ${connecting ? "connecting" : ""}`}>
         {protocols.map(protocol => (
           <button key={protocol} type="button" className={`conn-action-btn${connectingProtocols[protocol] ? " cancel" : ""}`}
-            title={connectingProtocols[protocol] ? t("connection.cancelConnect") : t("connection.access.open", { protocol: protocol.toUpperCase() })}
+            aria-label={connectingProtocols[protocol] ? t("connection.cancelConnect") : t("connection.access.open", { protocol: protocol.toUpperCase() })}
+            data-tooltip={connectingProtocols[protocol] ? t("connection.cancelConnect") : t("connection.access.open", { protocol: protocol.toUpperCase() })}
             disabled={revoked} onClick={event => {
               event.stopPropagation();
               if (connectingProtocols[protocol]) onCancelConnect?.(connection, protocol);
@@ -181,7 +183,8 @@ export default function ConnectionNode({
 
         <button
           className="conn-action-btn"
-          title={t("common.edit")}
+          aria-label={t("common.edit")}
+          data-tooltip={t("common.edit")}
           disabled={connecting}
           onClick={(e) => { e.stopPropagation(); onEdit(connection); }}
         >
@@ -191,7 +194,8 @@ export default function ConnectionNode({
         {onShare && sshEnabled && (
           <button
             className="conn-action-btn"
-            title={t("connection.share")}
+            aria-label={t("connection.share")}
+            data-tooltip={t("connection.share")}
             disabled={connecting}
             onClick={(e) => { e.stopPropagation(); onShare(connection); }}
           >
@@ -201,7 +205,8 @@ export default function ConnectionNode({
 
         <button
           className="conn-action-btn delete"
-          title={t("common.delete")}
+          aria-label={t("common.delete")}
+          data-tooltip={t("common.delete")}
           disabled={connecting}
           onClick={(e) => {
             e.stopPropagation();

@@ -595,7 +595,8 @@ func (a *App) ConnectSSH(connectionID string) (SSHConnectResult, error) {
 
 	a.sessionManager.Add(
 		&sessions.SSHSession{
-			ID: sessionID,
+			ID:           sessionID,
+			ConnectionID: connectionID,
 
 			Client:  client,
 			Session: session,
@@ -793,17 +794,18 @@ func (a *App) ConnectSSHVia(connectionID, jumpHostID string) (SSHConnectResult, 
 	remoteOS, _ := osinfo.DetectRemoteOS(client)
 
 	a.sessionManager.Add(&sessions.SSHSession{
-		ID:        sessionID,
-		Client:    client,
-		Session:   session,
-		SFTP:      sftpClient,
-		RemoteOS:  remoteOS,
-		Stdin:     stdin,
-		Stdout:    stdout,
-		Stderr:    stderr,
-		Connected: true,
-		Rows:      40,
-		Cols:      120,
+		ID:           sessionID,
+		ConnectionID: connectionID,
+		Client:       client,
+		Session:      session,
+		SFTP:         sftpClient,
+		RemoteOS:     remoteOS,
+		Stdin:        stdin,
+		Stdout:       stdout,
+		Stderr:       stderr,
+		Connected:    true,
+		Rows:         40,
+		Cols:         120,
 	})
 
 	if err := session.Shell(); err != nil {

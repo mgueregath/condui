@@ -12,6 +12,7 @@ type ExplorerMount struct {
 	Type        string
 	Name        string
 	Destination string
+	Source      string
 }
 type ExplorerVolume struct {
 	Name       string

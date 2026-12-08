@@ -1,6 +1,6 @@
 import TransferList from "./TransferList";
 import "./PanelList.css";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Browser, Events, Call } from "@wailsio/runtime";
 import {
   ToggleTunnel,
@@ -219,7 +219,8 @@ function Spec({ icon, label, mono = false, muted = false }) {
 function ActionBtn({ children, title, color, onClick, disabled, style = {} }) {
   return (
     <button
-      title={title}
+      aria-label={title}
+      data-tooltip={title}
       onClick={onClick}
       disabled={disabled}
       style={{
@@ -305,6 +306,15 @@ export default function BottomPanel({ sessionId, connectionId, remoteHost, accou
   const [vboxActionLoading, setVboxActionLoading] = useState(null);
   const [dockerStats, setDockerStats] = useState({}); // map containerID to stats
   const dockerOpen = useResponseAction();
+  const dockerControl = useResponseAction();
+  const [containerAction, setContainerAction] = useState(null);
+  const dockerSession = useRef(sessionId);
+  dockerSession.current = sessionId;
+  const pendingContainerAction = containerAction?.sessionId === sessionId ? containerAction : null;
+
+  useEffect(() => {
+    setContainerAction(null);
+  }, [sessionId]);
   const [alertModal, setAlertModal] = useState(null);
   const showAlert = (message, title = t("app.notice")) =>
     setAlertModal({ title, message });
@@ -674,11 +684,11 @@ export default function BottomPanel({ sessionId, connectionId, remoteHost, accou
   const fetchContainers = async () => {
     try {
       const res = await GetDockerContainers(sessionId);
-      setContainers(res || []);
+      if (dockerSession.current === sessionId) setContainers(res || []);
     } catch (err) {
       console.error("Error al obtener contenedores:", err);
       // Si el error es SUDO_PASSWORD_REQUIRED, solicitar contraseña
-      if (err?.message?.includes("SUDO_PASSWORD_REQUIRED")) {
+      if (dockerSession.current === sessionId && err?.message?.includes("SUDO_PASSWORD_REQUIRED")) {
         setSudoPasswordSessionId(sessionId);
       }
     }
@@ -695,23 +705,19 @@ export default function BottomPanel({ sessionId, connectionId, remoteHost, accou
     } catch (_) { }
   };
 
-  const handleToggleContainer = async (containerId, currentState) => {
-    const action = currentState === "running" ? "stop" : "start";
-    try {
-      await ToggleContainer(sessionId, containerId, action);
-      await fetchContainers();
-    } catch (err) {
-      console.error(`Error al ejecutar ${action} en contenedor:`, err);
-    }
+  const requestContainerAction = (container, action) => {
+    if (!sessionId || dockerControl.busy) return;
+    setContainerAction({ sessionId, id: container.id, name: container.names || container.id, action });
   };
 
-  const handleRestartContainer = async (containerId) => {
-    try {
-      await ToggleContainer(sessionId, containerId, "restart");
-      await fetchContainers();
-    } catch (err) {
-      console.error("Error al reiniciar contenedor:", err);
-    }
+  const confirmContainerAction = () => {
+    if (!pendingContainerAction || dockerControl.busy) return;
+    const { id, action } = pendingContainerAction;
+    setContainerAction(null);
+    dockerControl.run(async () => {
+      await ToggleContainer(sessionId, id, action);
+      if (dockerSession.current === sessionId) await fetchContainers();
+    }, t("panel.dockerControl.pending"), t("panel.dockerControl.failed"));
   };
 
   // Manejar envío de contraseña sudo
@@ -779,7 +785,7 @@ export default function BottomPanel({ sessionId, connectionId, remoteHost, accou
                 setActiveTab(tab.id);
                 if (collapsed) setPanelMode(isPhone() ? "fullscreen" : "docked");
               }}
-              title={locked ? t("panel.proOnly") : undefined}
+              data-tooltip={locked ? t("panel.proOnly") : undefined}
               style={{
                 padding: "10px 16px",
                 cursor: "pointer",
@@ -854,7 +860,8 @@ export default function BottomPanel({ sessionId, connectionId, remoteHost, accou
           {activeTab === "docker" && (
             <button
               className="bottom-action-btn"
-              title={t("panel.dockerExplorer")}
+              aria-label={t("panel.dockerExplorer")}
+              data-tooltip={t("panel.dockerExplorer")}
               disabled={dockerOpen.busy}
               onClick={() => dockerOpen.run(() => usesInAppWindows ? openInAppWindow({ kind: "docker-explorer", sessionID: sessionId, title: t("panel.dockerExplorer") }) : Call.ByName("main.App.OpenDockerExplorerWindow", sessionId), t("panel.response.opening"), t("panel.response.openFailed"))}
             >
@@ -875,7 +882,7 @@ export default function BottomPanel({ sessionId, connectionId, remoteHost, accou
           {(activeTab === "tunnels" || activeTab === "docker" || activeTab === "ports" || activeTab === "databases" || activeTab === "virtualbox") && (
             <button
               aria-label={t("common.refresh")}
-              title={t("common.refresh")}
+              data-tooltip={t("common.refresh")}
               className="bottom-action-btn"
               onClick={
                 activeTab === "tunnels" ? fetchTunnels :
@@ -889,12 +896,12 @@ export default function BottomPanel({ sessionId, connectionId, remoteHost, accou
             </button>
           )}
           {!fullscreen && !isPhone() && collapsed && (
-            <button className="bottom-action-btn panel-mode-btn" onClick={() => setPanelMode("docked")} title={t("panel.openDocked")}>
+            <button className="bottom-action-btn panel-mode-btn" onClick={() => setPanelMode("docked")} aria-label={t("panel.openDocked")} data-tooltip={t("panel.openDocked")}>
               <FaChevronUp />
             </button>
           )}
           {!collapsed && (
-            <button className="bottom-action-btn panel-mode-btn" onClick={() => setPanelMode("collapsed")} title={t("panel.collapse")}>
+            <button className="bottom-action-btn panel-mode-btn" onClick={() => setPanelMode("collapsed")} aria-label={t("panel.collapse")} data-tooltip={t("panel.collapse")}>
               <FaChevronDown />
             </button>
           )}
@@ -902,13 +909,14 @@ export default function BottomPanel({ sessionId, connectionId, remoteHost, accou
             <button
               className="bottom-action-btn panel-mode-btn"
               onClick={() => setPanelMode("fullscreen")}
-              title={t("panel.openFullscreen")}
+              aria-label={t("panel.openFullscreen")}
+              data-tooltip={t("panel.openFullscreen")}
             >
               <FaExpand />
             </button>
           )}
           {fullscreen && !isPhone() && (
-            <button className="bottom-action-btn panel-mode-btn" onClick={() => setPanelMode("docked")} title={t("panel.exitFullscreen")}>
+            <button className="bottom-action-btn panel-mode-btn" onClick={() => setPanelMode("docked")} aria-label={t("panel.exitFullscreen")} data-tooltip={t("panel.exitFullscreen")}>
               <FaCompress />
             </button>
           )}
@@ -930,7 +938,10 @@ export default function BottomPanel({ sessionId, connectionId, remoteHost, accou
         }}
       >
         {/* PESTAÑA: LOGS */}
-        {activeTab === "docker" && !showDockerSudoPrompt && <ResponseMessage {...dockerOpen.response} />}
+        {activeTab === "docker" && !showDockerSudoPrompt && <>
+          <ResponseMessage {...dockerOpen.response} />
+          <ResponseMessage {...dockerControl.response} />
+        </>}
         {activeTab === "logs" && (
           <div
             className="logs-tab-content"
@@ -1086,7 +1097,8 @@ export default function BottomPanel({ sessionId, connectionId, remoteHost, accou
                             fontSize: "11px",
                             marginRight: "4px",
                           }}
-                          title={t("common.edit")}
+                          aria-label={t("common.edit")}
+                          data-tooltip={t("common.edit")}
                         >
                           <FaEdit />
                         </button>
@@ -1101,7 +1113,8 @@ export default function BottomPanel({ sessionId, connectionId, remoteHost, accou
                             cursor: "pointer",
                             fontSize: "11px",
                           }}
-                          title={t("common.delete")}
+                          aria-label={t("common.delete")}
+                          data-tooltip={t("common.delete")}
                         >
                           <FaTrash />
                         </button>
@@ -1240,6 +1253,7 @@ export default function BottomPanel({ sessionId, connectionId, remoteHost, accou
                 {sortedContainers
                   .map((c) => {
                     const isRunning = c.state === "running";
+                    const toggleAction = isRunning ? "stop" : "start";
                     const st = dockerStats[c.id.slice(0, 12)] || dockerStats[c.id] || null;
 
                     return (
@@ -1390,7 +1404,8 @@ export default function BottomPanel({ sessionId, connectionId, remoteHost, accou
                         }}
                       >
                         <button
-                          title={t("panel.viewDockerLogs")}
+                          aria-label={t("panel.viewDockerLogs")}
+                          data-tooltip={t("panel.viewDockerLogs")}
                           onClick={() => openContainerLogs(c)}
                           style={{
                             padding: "5px 7px",
@@ -1417,7 +1432,10 @@ export default function BottomPanel({ sessionId, connectionId, remoteHost, accou
                           <LuLogs />
                         </button>
                         <button
-                          onClick={() => handleToggleContainer(c.id, c.state)}
+                          aria-label={t("panel.dockerControl." + toggleAction)}
+                          data-tooltip={t("panel.dockerControl." + toggleAction)}
+                          disabled={dockerControl.busy}
+                          onClick={() => requestContainerAction(c, toggleAction)}
                           style={{
                             padding: "5px 5px",
                             cursor: "pointer",
@@ -1446,7 +1464,10 @@ export default function BottomPanel({ sessionId, connectionId, remoteHost, accou
                           {isRunning ? <FaStop /> : <FaPlay />}
                         </button>
                         <button
-                          onClick={() => handleRestartContainer(c.id)}
+                          aria-label={t("panel.dockerControl.restart")}
+                          data-tooltip={t("panel.dockerControl.restart")}
+                          disabled={dockerControl.busy}
+                          onClick={() => requestContainerAction(c, "restart")}
                           style={{
                             padding: "5px 5px",
                             cursor: "pointer",
@@ -1840,6 +1861,25 @@ export default function BottomPanel({ sessionId, connectionId, remoteHost, accou
         message={alertModal?.message}
         onClose={() => setAlertModal(null)}
       />
+
+      <Modal open={!!pendingContainerAction} onClose={() => setContainerAction(null)}>
+        {pendingContainerAction && <>
+          <div className="modal-header">
+            <h2>docker {pendingContainerAction.action}</h2>
+          </div>
+          <div className="modal-body">
+            <p>{t("panel.dockerControl.confirm", { name: pendingContainerAction.name })}</p>
+          </div>
+          <div className="modal-footer">
+            <button type="button" className="btn-secondary" onClick={() => setContainerAction(null)}>
+              {t("common.cancel")}
+            </button>
+            <button type="button" className="btn-primary" onClick={confirmContainerAction}>
+              {t("common.confirm")}
+            </button>
+          </div>
+        </>}
+      </Modal>
 
       <Modal open={!!deleteTunnelTarget} onClose={() => setDeleteTunnelTarget(null)}>
         <div>

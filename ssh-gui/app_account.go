@@ -639,7 +639,9 @@ func (a *App) mergeRemoteConnections(local []models.Connection, remote []models.
 			}
 			merged = append(merged, chosen)
 		case hasLocal:
-			if previousHash != "" && connectionHash(localConn) == previousHash {
+			// An older or limited remote payload can omit desktop connections.
+			// Preserve local connections with SSH disabled when their ID is absent.
+			if localConn.HasSSH() && previousHash != "" && connectionHash(localConn) == previousHash {
 				if err := a.database.DeleteConnection(id); err != nil {
 					return nil, err
 				}

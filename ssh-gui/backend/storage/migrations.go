@@ -37,6 +37,16 @@ func (d *Database) Migrate() error {
 		`,
 
 		`
+		CREATE TABLE IF NOT EXISTS docker_compose_projects (
+			connection_id TEXT NOT NULL,
+			engine_id TEXT NOT NULL,
+			name TEXT NOT NULL,
+			config TEXT NOT NULL,
+			PRIMARY KEY (connection_id, engine_id, name)
+		);
+		`,
+
+		`
 		CREATE TABLE IF NOT EXISTS known_hosts (
 			hostname TEXT NOT NULL,
 			port INTEGER NOT NULL DEFAULT 22,

@@ -66,7 +66,7 @@ export default function NetworksView({ networks, query, busy, onDelete }) {
       <td>{network.Scope}</td>
       <td>{network.subnets || "-"}</td>
       <td>{t(network.Protected ? "network.protected" : network.InUse ? "network.inUse" : "unused")}</td>
-      <td><button type="button" className="btn-secondary dx-delete" title={t("delete")}
+      <td><button type="button" className="btn-secondary dx-delete" data-tooltip={t("delete")}
        aria-label={t("delete") + " " + network.Name} disabled={busy || blocked} onClick={() => onDelete([network])}>
        <FaTrash aria-hidden="true" />
       </button></td>

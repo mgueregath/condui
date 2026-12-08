@@ -14,7 +14,8 @@ import (
 )
 
 type SSHSession struct {
-	ID string
+	ID           string
+	ConnectionID string
 
 	Client        *ssh.Client
 	Session       *ssh.Session
