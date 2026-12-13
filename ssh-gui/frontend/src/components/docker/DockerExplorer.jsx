@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FaDocker, FaSyncAlt } from "react-icons/fa";
-import { getSnapshot, deleteImage, deleteVolume, deleteNetwork, controlStack } from "./explorerApi";
+import { getSnapshot, deleteImage, deleteVolume, deleteNetwork, controlStack, stackActionCommand, stackRefreshCommands } from "./explorerApi";
 import { imageTags } from "./explorerData";
 import StacksView from "./StacksView";
 import ImagesView from "./ImagesView";
@@ -27,7 +27,7 @@ export default function DockerExplorer({ sessionID }) {
   locked.current = true; setBusy(true); setStatus({text: t("loading"), error: false});
   try {
    const data = await getSnapshot(sessionID);
-   setSnapshot({Containers: data.Containers || [], Images: data.Images || [], Volumes: data.Volumes || [], Networks: data.Networks || [], PortainerServer: data.PortainerServer, PortainerAgent: data.PortainerAgent});
+   setSnapshot({Containers: data.Containers || [], Images: data.Images || [], Volumes: data.Volumes || [], Networks: data.Networks || [], PortainerServer: data.PortainerServer, PortainerAgent: data.PortainerAgent, RememberedProjects: data.RememberedProjects || []});
    setStatus({text: t("updated"), error: false});
   } catch (error) { setStatus({text: errorText(error), error: true}); }
   finally { locked.current = false; setBusy(false); }
@@ -41,16 +41,18 @@ export default function DockerExplorer({ sessionID }) {
   try { await operation(); } catch (error) { errors.push(errorText(error)); }
   try {
    const data = await getSnapshot(sessionID);
-   setSnapshot({Containers: data.Containers || [], Images: data.Images || [], Volumes: data.Volumes || [], Networks: data.Networks || [], PortainerServer: data.PortainerServer, PortainerAgent: data.PortainerAgent});
+   setSnapshot({Containers: data.Containers || [], Images: data.Images || [], Volumes: data.Volumes || [], Networks: data.Networks || [], PortainerServer: data.PortainerServer, PortainerAgent: data.PortainerAgent, RememberedProjects: data.RememberedProjects || []});
   } catch (error) { errors.push(t("refreshFailed") + ": " + errorText(error)); }
   setStatus({text: errors.length ? errors.join(" ") : success, error: !!errors.length});
   locked.current = false; setBusy(false);
  }
  function stackAction(project, action) {
   if (busy) return;
-  const run = () => mutate(() => controlStack(sessionID, project, action), t("actionDone"));
-  if (action === "start") { run(); return; }
-  setConfirmation({title: t(action), description: t("stackConfirm", {name: project}), run});
+  setConfirmation({
+   title: stackActionCommand(action),
+   description: t(action === "down" ? "deploy.downConfirm" : "stackConfirm", {name: project}),
+   run: () => mutate(() => controlStack(sessionID, project, action), t("actionDone"))
+  });
  }
  function requestDelete(images) {
   if (busy) return;
@@ -101,7 +103,7 @@ export default function DockerExplorer({ sessionID }) {
  const query = search.trim().toLowerCase();
  return <main className="docker-explorer">
   <header className="dx-header"><h1><FaDocker aria-hidden="true" /> Docker</h1>
-   <button type="button" className="btn-primary" disabled={busy} onClick={refresh}><FaSyncAlt aria-hidden="true" /> {t("refresh")}</button>
+   <button type="button" className="btn-primary" data-tooltip={view === "stacks" ? stackRefreshCommands : undefined} disabled={busy} onClick={refresh}><FaSyncAlt aria-hidden="true" /> {t("refresh")}</button>
   </header>
   <nav className="dx-tabs" aria-label={t("views")}>
    {["stacks", "images", "volumes", "network.tab"].map(tab => <button type="button" key={tab} aria-pressed={view === tab} onClick={() => setView(tab)}>{t(tab)}</button>)}
@@ -109,7 +111,7 @@ export default function DockerExplorer({ sessionID }) {
   <p className={"dx-status" + (status.error ? " error" : "")} role="status" aria-live="polite">{status.text}</p>
   <input className="modern-input dx-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={t("search")} aria-label={t("search")} />
   <section hidden={view !== "stacks"} aria-label={t("stacks")}>
-   <StacksView sessionID={sessionID} portainerServer={snapshot.PortainerServer} portainerAgent={snapshot.PortainerAgent} containers={snapshot.Containers} query={query} busy={busy} onAction={stackAction} onRefresh={refresh} />
+   <StacksView sessionID={sessionID} portainerServer={snapshot.PortainerServer} portainerAgent={snapshot.PortainerAgent} containers={snapshot.Containers} rememberedProjects={snapshot.RememberedProjects} query={query} busy={busy} onAction={stackAction} onRefresh={refresh} />
   </section>
   <section hidden={view !== "images"} aria-label={t("images")}>
    <ImagesView images={snapshot.Images} containers={snapshot.Containers} query={query} busy={busy} onDelete={requestDelete} />

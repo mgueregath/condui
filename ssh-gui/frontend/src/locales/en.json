@@ -449,8 +449,17 @@
     "address": "Address",
     "process": "Process",
     "noContainers": "No remote containers found.",
+    "stack": "Stack",
     "searchContainers": "Search containers…",
     "noContainerResults": "No containers match your search.",
+    "dockerControl": {
+      "start": "Start container",
+      "stop": "Stop container",
+      "restart": "Restart container",
+      "confirm": "This action applies to container “{{name}}”.",
+      "pending": "Running Docker action…",
+      "failed": "Could not complete the Docker action."
+    },
     "viewDockerLogs": "View logs in an external window",
     "virtualboxUnavailable": "VirtualBox is not installed on this server",
     "noVms": "No virtual machines found",

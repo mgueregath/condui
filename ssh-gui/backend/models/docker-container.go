@@ -7,4 +7,5 @@ type DockerContainer struct {
 	Status  string `json:"status"`
 	State   string `json:"state"`
 	Ports   string `json:"ports"`
+	Stack   string `json:"stack"`
 }

@@ -1,6 +1,7 @@
 package dockerinfo
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -11,7 +12,7 @@ import (
 
 // GetContainers lists all docker containers (running and stopped) on the remote host.
 func GetContainers(client *ssh.Client, sudoPassword string) ([]models.DockerContainer, error) {
-	cmd := "docker ps -a --format '{\"id\":\"{{.ID}}\",\"names\":\"{{.Names}}\",\"image\":\"{{.Image}}\",\"status\":\"{{.Status}}\",\"state\":\"{{.State}}\",\"ports\":\"{{.Ports}}\"}'"
+	cmd := `docker ps -a --format '{"id":{{json .ID}},"names":{{json .Names}},"image":{{json .Image}},"status":{{json .Status}},"state":{{json .State}},"ports":{{json .Ports}},"stack":{{with .Label "com.docker.stack.namespace"}}{{json .}}{{else}}{{json (.Label "com.docker.compose.project")}}{{end}}}'`
 
 	// Intenta primero sin sudo
 	cmdSession, err := client.NewSession()
@@ -60,14 +61,7 @@ func GetContainers(client *ssh.Client, sudoPassword string) ([]models.DockerCont
 			continue
 		}
 		var c models.DockerContainer
-		c.ID = extractJSONField(line, "id")
-		c.Names = extractJSONField(line, "names")
-		c.Image = extractJSONField(line, "image")
-		c.Status = extractJSONField(line, "status")
-		c.State = extractJSONField(line, "state")
-		c.Ports = extractJSONField(line, "ports")
-
-		if c.ID != "" {
+		if json.Unmarshal([]byte(line), &c) == nil && c.ID != "" {
 			containers = append(containers, c)
 		}
 	}
@@ -114,19 +108,4 @@ func ToggleContainer(client *ssh.Client, containerID string, action string, sudo
 	}
 
 	return string(output), err
-}
-
-// Función utilitaria limpia para parsear los campos string JSON devueltos por el comando docker sin romper el flujo
-func extractJSONField(jsonStr, field string) string {
-	key := fmt.Sprintf("\"%s\":\"", field)
-	idx := strings.Index(jsonStr, key)
-	if idx == -1 {
-		return ""
-	}
-	start := idx + len(key)
-	end := strings.Index(jsonStr[start:], "\"")
-	if end == -1 {
-		return ""
-	}
-	return jsonStr[start : start+end]
 }

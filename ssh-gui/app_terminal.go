@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"strings"
@@ -550,6 +551,13 @@ func (a *App) ConnectSSH(connectionID string) (SSHConnectResult, error) {
 		return emptyResult, fmt.Errorf("connection canceled")
 	}
 
+	connected := false
+	defer func() {
+		if !connected {
+			_ = client.Close()
+		}
+	}()
+
 	sftpClient, err := sftp.NewClient(client)
 
 	if err != nil {
@@ -593,82 +601,25 @@ func (a *App) ConnectSSH(connectionID string) (SSHConnectResult, error) {
 	sessionID := uuid.NewString()
 	remoteOS, _ := osinfo.DetectRemoteOS(client)
 
-	a.sessionManager.Add(
-		&sessions.SSHSession{
-			ID: sessionID,
-
-			Client:  client,
-			Session: session,
-
-			SFTP: sftpClient,
-
-			RemoteOS: remoteOS,
-
-			Stdin:  stdin,
-			Stdout: stdout,
-			Stderr: stderr,
-
-			Connected: true,
-
-			Rows: 40,
-			Cols: 120,
-		},
-	)
-
 	if err := session.Shell(); err != nil {
 		return emptyResult, err
 	}
 
-	go func() {
-
-		buffer := make([]byte, 4096)
-
-		for {
-
-			n, err := stdout.Read(buffer)
-
-			if err != nil {
-				_ = a.closeSessionResources(sessionID)
-				application.Get().Event.Emit(
-					"session-disconnected",
-					map[string]any{
-						"sessionId": sessionID,
-					},
-				)
-				return
-			}
-
-			application.Get().Event.Emit(
-				"terminal-output",
-				map[string]any{
-					"sessionId": sessionID,
-					"data":      string(buffer[:n]),
-				},
-			)
-		}
-	}()
-
-	go func() {
-
-		buffer := make([]byte, 4096)
-
-		for {
-
-			n, err := stderr.Read(buffer)
-
-			if err != nil {
-				return
-			}
-
-			application.Get().Event.Emit(
-				"terminal-output",
-				map[string]any{
-					"sessionId": sessionID,
-					"data":      string(buffer[:n]),
-				},
-			)
-		}
-	}()
+	a.trackRemoteShell(&sessions.SSHSession{
+		ID:           sessionID,
+		ConnectionID: connectionID,
+		Client:       client,
+		Session:      session,
+		SFTP:         sftpClient,
+		RemoteOS:     remoteOS,
+		Stdin:        stdin,
+		Stdout:       stdout,
+		Stderr:       stderr,
+		Connected:    true,
+		Rows:         40,
+		Cols:         120,
+	})
+	connected = true
 
 	username := ""
 	if connection, err := a.database.GetConnectionByID(connectionID); err == nil {
@@ -720,7 +671,7 @@ func (a *App) StartLocalTerminal() (SSHConnectResult, error) {
 
 	go func() {
 		_ = terminal.Wait()
-		_ = a.closeSessionResources(sessionID)
+		_ = a.closeSessionResources(sessionID, false)
 		application.Get().Event.Emit(
 			"session-disconnected",
 			map[string]any{
@@ -759,6 +710,13 @@ func (a *App) ConnectSSHVia(connectionID, jumpHostID string) (SSHConnectResult, 
 		return emptyResult, fmt.Errorf("connection canceled")
 	}
 
+	connected := false
+	defer func() {
+		if !connected {
+			_ = client.Close()
+		}
+	}()
+
 	sftpClient, err := sftp.NewClient(client)
 	if err != nil {
 		return emptyResult, err
@@ -792,47 +750,25 @@ func (a *App) ConnectSSHVia(connectionID, jumpHostID string) (SSHConnectResult, 
 	sessionID := uuid.NewString()
 	remoteOS, _ := osinfo.DetectRemoteOS(client)
 
-	a.sessionManager.Add(&sessions.SSHSession{
-		ID:        sessionID,
-		Client:    client,
-		Session:   session,
-		SFTP:      sftpClient,
-		RemoteOS:  remoteOS,
-		Stdin:     stdin,
-		Stdout:    stdout,
-		Stderr:    stderr,
-		Connected: true,
-		Rows:      40,
-		Cols:      120,
-	})
-
 	if err := session.Shell(); err != nil {
 		return emptyResult, err
 	}
 
-	go func() {
-		buffer := make([]byte, 4096)
-		for {
-			n, err := stdout.Read(buffer)
-			if err != nil {
-				_ = a.closeSessionResources(sessionID)
-				application.Get().Event.Emit("session-disconnected", map[string]any{"sessionId": sessionID})
-				return
-			}
-			application.Get().Event.Emit("terminal-output", map[string]any{"sessionId": sessionID, "data": string(buffer[:n])})
-		}
-	}()
-
-	go func() {
-		buffer := make([]byte, 4096)
-		for {
-			n, err := stderr.Read(buffer)
-			if err != nil {
-				return
-			}
-			application.Get().Event.Emit("terminal-output", map[string]any{"sessionId": sessionID, "data": string(buffer[:n])})
-		}
-	}()
+	a.trackRemoteShell(&sessions.SSHSession{
+		ID:           sessionID,
+		ConnectionID: connectionID,
+		Client:       client,
+		Session:      session,
+		SFTP:         sftpClient,
+		RemoteOS:     remoteOS,
+		Stdin:        stdin,
+		Stdout:       stdout,
+		Stderr:       stderr,
+		Connected:    true,
+		Rows:         40,
+		Cols:         120,
+	})
+	connected = true
 
 	username := ""
 	if connection, err := a.database.GetConnectionByID(connectionID); err == nil {
@@ -843,6 +779,42 @@ func (a *App) ConnectSSHVia(connectionID, jumpHostID string) (SSHConnectResult, 
 		SessionID: sessionID,
 		HomePath:  resolveRemoteHome(sftpClient, remoteOS, username),
 	}, nil
+}
+
+func (a *App) trackRemoteShell(session *sessions.SSHSession) {
+	done := make(chan struct{})
+	session.ShellDone = done
+	a.sessionManager.Add(session)
+
+	stream := func(reader io.Reader) {
+		buffer := make([]byte, 4096)
+		for {
+			n, err := reader.Read(buffer)
+			if n > 0 {
+				application.Get().Event.Emit("terminal-output", map[string]any{
+					"sessionId": session.ID,
+					"data":      string(buffer[:n]),
+				})
+			}
+			if err != nil {
+				return
+			}
+		}
+	}
+
+	stderrDone := make(chan struct{})
+	go func() {
+		stream(session.Stderr)
+		close(stderrDone)
+	}()
+	go func() {
+		stream(session.Stdout)
+		<-stderrDone
+		_ = session.Session.Wait()
+		close(done)
+		_ = a.closeSessionResources(session.ID, false)
+		application.Get().Event.Emit("session-disconnected", map[string]any{"sessionId": session.ID})
+	}()
 }
 
 // ApproveHostKey is called by the frontend in response to a host-key-verify event.
@@ -884,14 +856,10 @@ func (a *App) ListSessions() []string {
 func (a *App) CloseSession(
 	sessionID string,
 ) error {
-	return a.closeSessionResources(
-		sessionID,
-	)
+	return a.closeSessionResources(sessionID, true)
 }
 
-func (a *App) closeSessionResources(
-	sessionID string,
-) error {
+func (a *App) closeSessionResources(sessionID string, graceful bool) error {
 
 	a.tunnelManager.CloseSession(
 		sessionID,
@@ -899,9 +867,7 @@ func (a *App) closeSessionResources(
 	)
 	a.emitTunnelsChanged()
 
-	return a.sessionManager.Remove(
-		sessionID,
-	)
+	return a.sessionManager.Remove(sessionID, graceful)
 }
 
 func (a *App) ResizeTerminal(

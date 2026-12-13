@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/url"
 
@@ -26,7 +27,17 @@ func (a *App) GetDockerExplorerSnapshot(sessionID string) (*dockerinfo.ExplorerS
 	if !ok {
 		return nil, fmt.Errorf("sesion desconectada")
 	}
-	return dockerinfo.GetExplorerSnapshot(session.Client, session.SudoPassword)
+	snapshot, err := dockerinfo.GetExplorerSnapshot(session.Client, session.SudoPassword)
+	if err != nil {
+		return nil, err
+	}
+	if session.ConnectionID != "" && snapshot.EngineID != "" {
+		snapshot.RememberedProjects, err = a.database.DockerComposeProjects(session.ConnectionID, snapshot.EngineID)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return snapshot, nil
 }
 
 func (a *App) DeleteDockerExplorerImage(sessionID, imageID string) error {
@@ -42,7 +53,35 @@ func (a *App) ControlDockerExplorerStack(sessionID, project, action string) erro
 	if !ok {
 		return fmt.Errorf("sesion desconectada")
 	}
-	return dockerinfo.ControlExplorerStack(session.Client, session.SudoPassword, project, action)
+	snapshot, err := dockerinfo.GetExplorerSnapshot(session.Client, session.SudoPassword)
+	if err != nil {
+		return err
+	}
+
+	var saved *dockerinfo.ComposeProjectFiles
+	if (action == "up" || action == "pull") && session.ConnectionID != "" && snapshot.EngineID != "" {
+		config, err := a.database.DockerComposeProject(session.ConnectionID, snapshot.EngineID, project)
+		if err != nil {
+			return err
+		}
+		if config != nil {
+			saved = new(dockerinfo.ComposeProjectFiles)
+			if err := json.Unmarshal(config, saved); err != nil {
+				return err
+			}
+		}
+	}
+	remember := func(files dockerinfo.ComposeProjectFiles) error {
+		if session.ConnectionID == "" {
+			return fmt.Errorf("la sesión no tiene una conexión guardada")
+		}
+		config, err := json.Marshal(files)
+		if err != nil {
+			return err
+		}
+		return a.database.RememberDockerComposeProject(session.ConnectionID, snapshot.EngineID, project, config)
+	}
+	return dockerinfo.ControlExplorerStack(session.Client, session.SudoPassword, project, action, snapshot, saved, remember)
 }
 
 func (a *App) DeleteDockerExplorerVolume(sessionID, name string) error {
@@ -67,4 +106,12 @@ func (a *App) ReadDockerExplorerPortainerComposeFile(sessionID, path string) (*d
 		return nil, fmt.Errorf("sesion desconectada")
 	}
 	return dockerinfo.ReadPortainerComposeFile(session.Client, session.SudoPassword, path)
+}
+
+func (a *App) SaveDockerExplorerPortainerComposeFile(sessionID, path, containerID, content string) error {
+	session, ok := a.sessionManager.Get(sessionID)
+	if !ok {
+		return fmt.Errorf("sesion desconectada")
+	}
+	return dockerinfo.SavePortainerComposeFile(session.Client, session.SudoPassword, path, containerID, content)
 }

@@ -97,7 +97,8 @@ function PendingInviteNode({ invite, accepting, onAccept, onDecline }) {
       <div className={`conn-actions ${accepting ? "connecting" : ""}`}>
         <button
           className="conn-action-btn"
-          title={t("app.acceptInvitation")}
+          aria-label={t("app.acceptInvitation")}
+          data-tooltip={t("app.acceptInvitation")}
           disabled={accepting}
           onClick={(e) => {
             e.stopPropagation();
@@ -108,7 +109,8 @@ function PendingInviteNode({ invite, accepting, onAccept, onDecline }) {
         </button>
         <button
           className="conn-action-btn delete"
-          title={t("app.declineInvitation")}
+          aria-label={t("app.declineInvitation")}
+          data-tooltip={t("app.declineInvitation")}
           disabled={accepting}
           onClick={(e) => {
             e.stopPropagation();
@@ -147,11 +149,13 @@ function LeftSidebar({
   onDeclineInvite,
   onOpenAccount,
   accountStatus,
+  syncing,
   activeSessionId,
 }) {
   const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const [emptyCtx, setEmptyCtx] = useState(null);
+  const connectedTabs = tabs.filter((tab) => !tab.disconnected);
 
   const handleEmptyAreaContextMenu = (e) => {
     if (e.target === e.currentTarget) {
@@ -180,14 +184,16 @@ function LeftSidebar({
           <div className="sidebar-header-actions">
             <button
               className="sidebar-icon-btn"
-              title={t("app.newConnection")}
+              aria-label={t("app.newConnection")}
+              data-tooltip={t("app.newConnection")}
               onClick={onNewConnection}
             >
               <LuPlus />
             </button>
             <button
               className="sidebar-icon-btn"
-              title={t("app.newFolder")}
+              aria-label={t("app.newFolder")}
+              data-tooltip={t("app.newFolder")}
               onClick={onNewFolder}
             >
               <FaFolder />
@@ -242,7 +248,7 @@ function LeftSidebar({
                     key={c.id}
                     connection={{
                       ...c,
-                      online: tabs.filter((tab) => tab.connectionId === c.id).length,
+                      online: connectedTabs.filter((tab) => tab.connectionId === c.id).length,
                     }}
                     connecting={protocols.some(protocol => !!connectingIds[connectionKey(c.id, protocol)])}
                     connectingProtocols={Object.fromEntries(protocols.map(protocol => [protocol, !!connectingIds[connectionKey(c.id, protocol)]]))}
@@ -275,7 +281,7 @@ function LeftSidebar({
                     key={c.id}
                     connection={{
                       ...c,
-                      online: tabs.filter((tab) => tab.connectionId === c.id).length,
+                      online: connectedTabs.filter((tab) => tab.connectionId === c.id).length,
                     }}
                     connecting={protocols.some(protocol => !!connectingIds[connectionKey(c.id, protocol)])}
                     connectingProtocols={Object.fromEntries(protocols.map(protocol => [protocol, !!connectingIds[connectionKey(c.id, protocol)]]))}
@@ -319,11 +325,14 @@ function LeftSidebar({
             onClose={() => setEmptyCtx(null)}
           />
         )}
+
       </div>
 
-      {/* <div className="sidebar-footer">
-        <ConduiLogo className="logo-image-sm" />
-      </div> */}
+      {syncing && (
+        <div className="sidebar-footer" role="status">
+          {t("account.syncing")}
+        </div>
+      )}
     </div>
   );
 }
@@ -335,7 +344,8 @@ function App() {
   const terminalsRef = useRef(new Map());
   const attachedSessionRef = useRef(null);
   const fileTreeRef = useRef(null);
-  const syncInFlightRef = useRef(false);
+  const syncInFlightRef = useRef(null);
+  const [pendingSyncs, setPendingSyncs] = useState(0);
 
   const [tabs, setTabs] = useState([]);
   const [activeTab, setActiveTab] = useState(null);
@@ -438,6 +448,40 @@ function App() {
     } catch (_) {}
   };
 
+  const syncDevices = () => {
+    if (syncInFlightRef.current) return syncInFlightRef.current;
+
+    setPendingSyncs((pending) => pending + 1);
+    syncInFlightRef.current = (async () => {
+      try {
+        await SyncNow();
+        await reload();
+        await refreshAccountStatus();
+      } finally {
+        syncInFlightRef.current = null;
+        setPendingSyncs((pending) => pending - 1);
+      }
+    })();
+    return syncInFlightRef.current;
+  };
+
+  useEffect(() => {
+    return Events.On("device-sync", async ({ data }) => {
+      if (data === "running") {
+        setPendingSyncs((pending) => pending + 1);
+        return;
+      }
+
+      try {
+        if (data === "complete") await reload();
+      } catch (err) {
+        console.error("Failed to reload synced connections", err);
+      } finally {
+        setPendingSyncs((pending) => Math.max(0, pending - 1));
+      }
+    });
+  }, [reload]);
+
   const refreshPendingInvites = async () => {
     if (!accountStatus?.loggedIn) {
       setPendingInvites([]);
@@ -491,16 +535,10 @@ function App() {
     if (!vaultUnlocked || accountStatus?.tier !== "pro") return;
 
     const runProSync = async () => {
-      if (syncInFlightRef.current) return;
-      syncInFlightRef.current = true;
       try {
-        await SyncNow();
-        await reload();
-        await refreshAccountStatus();
+        await syncDevices();
       } catch (err) {
         console.error("Pro sync check failed", err);
-      } finally {
-        syncInFlightRef.current = false;
       }
     };
 
@@ -788,28 +826,7 @@ function App() {
   const closeOtherSessionsOnPhone = async (keepId) => {
     if (!isPhone()) return;
     for (const old of tabs.filter((t) => t.id !== keepId)) {
-      try {
-        if (old.type === "rdp") await closeRDP(old.id);
-        else if (["vnc", "novnc"].includes(old.type)) await closeVNC(old.id);
-        else await CloseSession(old.id);
-      } catch (err) {
-        console.error("Failed to close session", err);
-      }
-      const entry = terminalsRef.current.get(old.id);
-      if (entry) {
-        entry.term.dispose();
-        entry.container.remove();
-        terminalsRef.current.delete(old.id);
-      }
-      if (attachedSessionRef.current === old.id) {
-        attachedSessionRef.current = null;
-        termRef.current = null;
-      }
-      setFileTreePaths((prev) => {
-        const next = { ...prev };
-        delete next[old.id];
-        return next;
-      });
+      await closeTabResources(old);
     }
   };
   const addTab = (prev, tab) => (isPhone() ? [tab] : [...prev, tab]);
@@ -1048,12 +1065,15 @@ function App() {
     setDeleteError("");
     try {
       await DeleteConnection(deleteTarget.id);
-      await reload();
+      const removedTabs = tabs.filter((tab) => tab.connectionId === deleteTarget.id);
+      const closing = removedTabs.map(closeTabResources);
       const remainingTabs = tabs.filter((tab) => tab.connectionId !== deleteTarget.id);
-      setTabs(remainingTabs);
-      if (activeTabData?.connectionId === deleteTarget.id) {
-        setActiveTab(remainingTabs.length ? remainingTabs[0].id : null);
-      }
+      setTabs((prev) => prev.filter((tab) => tab.connectionId !== deleteTarget.id));
+      setActiveTab((current) =>
+        removedTabs.some((tab) => tab.id === current) ? remainingTabs[0]?.id ?? null : current,
+      );
+      await Promise.all(closing);
+      await reload();
       setDeleteTarget(null);
     } catch (err) {
       console.error(err);
@@ -1079,10 +1099,10 @@ function App() {
     }
   };
 
-  const handleCloseTab = async (tabId) => {
+  const closeTabResources = async ({ id: tabId, type }) => {
     try {
-      if (tabs.find(tab => tab.id === tabId)?.type === "rdp") await closeRDP(tabId);
-      else if (["vnc", "novnc"].includes(tabs.find(tab => tab.id === tabId)?.type)) await closeVNC(tabId);
+      if (type === "rdp") await closeRDP(tabId);
+      else if (["vnc", "novnc"].includes(type)) await closeVNC(tabId);
       else await CloseSession(tabId);
     } catch (err) {
       console.error("Failed to close session", err);
@@ -1105,11 +1125,17 @@ function App() {
       delete next[tabId];
       return next;
     });
-    setTabs((prev) => prev.filter((t) => t.id !== tabId));
-    if (activeTab === tabId) {
-      const remaining = tabs.filter((t) => t.id !== tabId);
-      setActiveTab(remaining.length ? remaining[0].id : null);
-    }
+  };
+
+  const handleCloseTab = async (tabId) => {
+    const tab = tabs.find((item) => item.id === tabId);
+    if (!tab) return;
+    const closing = closeTabResources(tab);
+    setTabs((prev) => prev.filter((item) => item.id !== tabId));
+    setActiveTab((current) =>
+      current === tabId ? tabs.find((item) => item.id !== tabId)?.id ?? null : current,
+    );
+    await closing;
   };
 
   // Show vault screen before main UI
@@ -1141,7 +1167,7 @@ function App() {
             <button
               className="topbar-update-badge"
               onClick={() => setAccountModalOpen(true)}
-              title={
+              data-tooltip={
                 updateRelease.Version
                   ? t("app.updateAvailableVersion", { version: updateRelease.Version })
                   : t("app.updateAvailable")
@@ -1154,7 +1180,7 @@ function App() {
           <button
             className="topbar-account-btn"
             onClick={() => setAccountModalOpen(true)}
-            title={accountStatus?.loggedIn ? accountStatus.email : t("app.signInToSync")}
+            data-tooltip={accountStatus?.loggedIn ? accountStatus.email : t("app.signInToSync")}
           >
             {accountStatus?.loggedIn ? (
               <>
@@ -1256,8 +1282,8 @@ function App() {
           onConnectVia={handleConnectVia}
           onAcceptInvite={handleAcceptInvite}
           onDeclineInvite={handleDeclineInvite}
-          onOpenAccount={() => setAccountModalOpen(true)}
           accountStatus={accountStatus}
+          syncing={pendingSyncs > 0}
         />
 
         {/* Main card — tarjeta única con solapas arriba */}
@@ -1291,14 +1317,16 @@ function App() {
                   <div className="files-header-actions">
                     <button
                       className="files-header-btn"
-                      title={t("app.parentDirectory")}
+                      aria-label={t("app.parentDirectory")}
+                      data-tooltip={t("app.parentDirectory")}
                       onClick={() => fileTreeRef.current?.goParent()}
                     >
                       <FaLevelUpAlt />
                     </button>
                     <button
                       className="files-header-btn"
-                      title={t("app.uploadHere")}
+                      aria-label={t("app.uploadHere")}
+                      data-tooltip={t("app.uploadHere")}
                       onClick={uploadFile}
                     >
                       <MdUploadFile />
@@ -1405,7 +1433,8 @@ function App() {
                           </button>
                           <button
                             className="terminal-close-btn"
-                            title={t("common.close")}
+                            aria-label={t("common.close")}
+                            data-tooltip={t("common.close")}
                             onClick={() => handleCloseTab(activeTabData.id)}
                           >
                             <FaTimes />
@@ -1700,7 +1729,7 @@ function App() {
       />
       {/* Account modal */}
       <Modal className="settings-modal-shell" open={accountModalOpen} onClose={() => { if (!accountBusy) { setAccountModalOpen(false); refreshAccountStatus(); } }}>
-        <AccountModal onBusyChange={setAccountBusy} onClose={() => { if (!accountBusy) { setAccountModalOpen(false); refreshAccountStatus(); } }} />
+        <AccountModal onSync={syncDevices} onBusyChange={setAccountBusy} onClose={() => { if (!accountBusy) { setAccountModalOpen(false); refreshAccountStatus(); } }} />
       </Modal>
 
       {/* Share modal */}

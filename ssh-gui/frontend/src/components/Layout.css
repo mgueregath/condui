@@ -2829,14 +2829,14 @@ select.modern-input {
   padding: 8px 12px;
 }
 
-/* Sidebar footer — logo only */
+/* Sidebar footer */
 .sidebar-footer {
-  padding: 16px 12px;
+  padding: 8px 12px;
   border-top: 1px solid var(--border-subtle);
-  display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
+  font-size: 12px;
+  text-align: center;
 }
-.logo-image-sm { height: 44px; opacity: .55; }
 
 /* Topbar account button (right side) */
 .topbar-account {

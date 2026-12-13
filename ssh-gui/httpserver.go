@@ -2,6 +2,8 @@ package main
 
 import (
 	"bufio"
+	"bytes"
+	_ "embed"
 	"fmt"
 	"io/fs"
 	"net"
@@ -218,6 +220,12 @@ func (a *App) OpenSqliteExplorerWindow(sessionID, remotePath string) error {
 	return nil
 }
 
+//go:embed frontend/src/services/tooltips.js
+var tooltipScript string
+
+//go:embed frontend/src/styles/tooltips.css
+var tooltipStyles string
+
 func (a *App) handleDbExplorer(w http.ResponseWriter, r *http.Request) {
 	sessionID := r.URL.Query().Get("session")
 	dbType := r.URL.Query().Get("type")
@@ -235,5 +243,8 @@ func (a *App) handleDbExplorer(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Write(html)
+	assets := "<style>" + tooltipStyles + "</style>\n" +
+		`<script type="module">` + tooltipScript +
+		"\ninstallTooltips({ nativeButtonTitles: true });\n</script>\n"
+	w.Write(bytes.Replace(html, []byte("</head>"), []byte(assets+"</head>"), 1))
 }

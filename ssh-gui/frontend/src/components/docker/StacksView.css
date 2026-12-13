@@ -5,21 +5,10 @@
 }
 
 .dx-compose-file {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
+  justify-self: start;
+  max-width: 100%;
   overflow-wrap: anywhere;
-}
-
-.dx-compose-file pre {
-  max-height: 280px;
-  overflow: auto;
-  margin: 0;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-elevated);
-  color: var(--text-primary);
+  text-align: left;
 }
 
 .dx-table.dx-stacks-table {
@@ -51,4 +40,18 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.dx-stack-action-divider {
+  height: 20px;
+  margin-inline: 2px;
+  border-inline-start: 1px solid var(--border);
+}
+
+.dx-stack-heading {
+  flex-wrap: wrap;
+}
+
+.dx-stack-heading .dx-stack-actions {
+  flex-shrink: 1;
 }

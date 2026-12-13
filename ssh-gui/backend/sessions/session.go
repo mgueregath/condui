@@ -14,7 +14,8 @@ import (
 )
 
 type SSHSession struct {
-	ID string
+	ID           string
+	ConnectionID string
 
 	Client        *ssh.Client
 	Session       *ssh.Session
@@ -28,6 +29,8 @@ type SSHSession struct {
 
 	SystemStatsMu    sync.Mutex
 	SystemPartitions systeminfo.PartitionCache
+
+	ShellDone <-chan struct{}
 
 	Stdin  io.WriteCloser
 	Stdout io.Reader

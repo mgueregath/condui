@@ -7,6 +7,7 @@ El flujo existente de SSH es el estandar para todos los tipos de conexion, inclu
 - Abrir usa el mismo listado, indicador de conexion y seleccion de sesion existente o nueva.
 - Cada sesion ocupa una pestana con nombre, color y estado independiente del protocolo.
 - Una desconexion conserva la pestana y ofrece Reconectar desde la pestana y la vista desconectada.
+- El indicador del listado cuenta solo las sesiones conectadas, tanto dentro como fuera de las carpetas. Al desconectar la ultima sesion, el circulo pasa a desconectado aunque la pestana siga abierta. Al reconectar, la sesion vuelve a contar.
 - Reconectar usa el mismo manejador, indicador y bloqueo de botones. Reemplaza la sesion en su posicion actual, limpia el estado desconectado y activa la pestana.
 - Un fallo conserva la pestana desconectada, muestra el dialogo comun con el protocolo correspondiente y habilita un nuevo intento.
 - Cerrar usa el mismo manejador y elimina la pestana despues de liberar la sesion.

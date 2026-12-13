@@ -2,6 +2,8 @@ package main
 
 import (
 	"ssh-gui/backend/models"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 func (a *App) CreateFolder(
@@ -233,6 +235,17 @@ func (a *App) triggerBackgroundSync() {
 		return
 	}
 	go func() {
-		_ = a.SyncNow()
+		app := application.Get()
+		if app != nil {
+			app.Event.Emit("device-sync", "running")
+		}
+		err := a.SyncNow()
+		if app != nil {
+			status := "complete"
+			if err != nil {
+				status = "failed"
+			}
+			app.Event.Emit("device-sync", status)
+		}
 	}()
 }

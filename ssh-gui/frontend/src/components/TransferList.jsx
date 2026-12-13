@@ -86,7 +86,7 @@ export default function TransferList({ transfers }) {
                         <button
                           type="button"
                           className="transfer-action"
-                          title={cancelLabel}
+                          data-tooltip={cancelLabel}
                           aria-label={cancelLabel}
                           disabled={Boolean(cancelling[transfer.id])}
                           onClick={() => cancel(transfer.id)}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FaArrowRight } from "react-icons/fa";
-import { AccountLogin, AccountLoginWithPin, AccountLogout, AccountRegister, AccountRequestPin, CheckForUpdates, GetAccountStatus, GetAppVersion, GetTierLimits, SyncNow } from "../../../bindings/ssh-gui/app";
+import { AccountLogin, AccountLoginWithPin, AccountLogout, AccountRegister, AccountRequestPin, CheckForUpdates, GetAccountStatus, GetAppVersion, GetTierLimits } from "../../../bindings/ssh-gui/app";
 import ResponseMessage from "../common/ResponseMessage";
 import useResponseAction from "../../hooks/useResponseAction";
 import LanguageSwitcher from "../common/LanguageSwitcher";
@@ -10,7 +10,7 @@ import SettingsSidebar from "./SettingsSidebar";
 
 const SERVER_URL = import.meta.env.VITE_CONDUI_SERVER_URL || "";
 
-export default function AccountModal({ onClose, onBusyChange }) {
+export default function AccountModal({ onClose, onBusyChange, onSync }) {
   const { t, i18n } = useTranslation();
   const sync = useResponseAction(onBusyChange);
   const [syncDone, setSyncDone] = useState(false);
@@ -82,7 +82,7 @@ export default function AccountModal({ onClose, onBusyChange }) {
     finally { setPinLoading(false); }
   };
   const handleSync = () => sync.run(async () => {
-    await SyncNow();
+    await onSync();
     await refreshStatus();
     setSyncDone(true);
   }, t("account.syncing"), t("account.response.syncFailed"));

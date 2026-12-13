@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useState,
 } from "react";
@@ -19,7 +20,7 @@ export function useConnections() {
     useState([]);
 
   const load =
-    async () => {
+    useCallback(async () => {
 
       const f =
         await GetFolders();
@@ -30,11 +31,11 @@ export function useConnections() {
       setFolders(f || []);
       setConnections(c || []);
 
-    };
+    }, []);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
   return {
     folders,

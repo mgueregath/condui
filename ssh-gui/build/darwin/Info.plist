@@ -25,5 +25,7 @@
             <string>true</string>
         <key>NSHumanReadableCopyright</key>
             <string>© 2026, Codeffeine</string>
+        <key>NSLocalNetworkUsageDescription</key>
+            <string>Condui uses the local network to connect to devices you select and to run commands in its local terminal.</string>
     </dict>
 </plist>

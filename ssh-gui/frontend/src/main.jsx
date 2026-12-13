@@ -8,11 +8,15 @@ import "./mobile.css";
 import "./i18n";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./styles/theme.css";
+import "./styles/tooltips.css";
+import { installTooltips } from "./services/tooltips";
 
 const App = lazy(() => import("./App"));
 const DockerExplorer = lazy(() => import("./components/docker/DockerExplorer"));
 const [route, query = ""] = window.location.hash.slice(1).split("?");
 const sessionID = new URLSearchParams(query).get("session") || "";
+
+installTooltips();
 
 createRoot(document.getElementById("root")).render(
  <React.StrictMode>

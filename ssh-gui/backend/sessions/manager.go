@@ -1,8 +1,8 @@
 package sessions
 
 import (
-	"errors"
 	"sync"
+	"time"
 )
 
 type SessionManager struct {
@@ -48,40 +48,61 @@ func (m *SessionManager) List() []*SSHSession {
 	return result
 }
 
-func (m *SessionManager) Remove(id string) error {
-
+func (m *SessionManager) Remove(id string, graceful bool) error {
 	m.mutex.Lock()
-	defer m.mutex.Unlock()
-
 	session, ok := m.sessions[id]
+	delete(m.sessions, id)
+	m.mutex.Unlock()
 
 	if !ok {
-		return errors.New("session not found")
+		return nil
 	}
 
+	if graceful && session.ShellDone != nil {
+		session.waitForShellExit()
+	}
+
+	if session.Client != nil {
+		_ = session.Client.Close()
+	}
+	if session.SFTP != nil {
+		_ = session.SFTP.Close()
+	}
 	if session.Session != nil {
 		_ = session.Session.Close()
 	}
 
 	if session.LocalTerminal != nil {
 		_ = session.LocalTerminal.Close()
-	} else if session.Stdin != nil && session.Pty == nil {
-		_ = session.Stdin.Close()
-	}
-
-	if session.LocalTerminal == nil && session.Pty != nil {
+	} else if session.Pty != nil {
 		_ = session.Pty.Close()
+	} else if session.Stdin != nil {
+		_ = session.Stdin.Close()
 	}
 
 	if session.Command != nil && session.Command.Process != nil {
 		_ = session.Command.Process.Kill()
 	}
 
-	if session.Client != nil {
-		_ = session.Client.Close()
+	return nil
+}
+
+func (s *SSHSession) waitForShellExit() {
+	select {
+	case <-s.ShellDone:
+		return
+	default:
 	}
 
-	delete(m.sessions, id)
+	// Ctrl+D at an idle prompt lets the shell exit and save its history.
+	go func() {
+		_, _ = s.Stdin.Write([]byte{0x04})
+	}()
 
-	return nil
+	timer := time.NewTimer(2 * time.Second)
+	defer timer.Stop()
+	select {
+	case <-s.ShellDone:
+	case <-timer.C:
+	}
 }

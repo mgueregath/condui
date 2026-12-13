@@ -43,7 +43,7 @@ export default function VolumesView({ volumes, containers, query, busy, onDelete
   <div className="dx-table-wrap"><table className="dx-table dx-volumes-table">
    <colgroup><col className="dx-volume-col-select" /><col className="dx-volume-col-name" /><col className="dx-volume-col-driver" /><col className="dx-volume-col-created" /><col className="dx-volume-col-path" /><col /><col className="dx-volume-col-actions" /></colgroup>
    <thead><tr>
-    <th><label><input ref={selectAll} type="checkbox" checked={allSelected} disabled={busy || !selectable.length} onChange={toggleAll} aria-label={t(allSelected ? "deselectAll" : "selectAll")} title={t("selectVisibleVolumes")} /></label></th>
+    <th><label><input ref={selectAll} type="checkbox" checked={allSelected} disabled={busy || !selectable.length} onChange={toggleAll} aria-label={t(allSelected ? "deselectAll" : "selectAll")} data-tooltip={t("selectVisibleVolumes")} /></label></th>
     {["volume", "driver", "created", "mountpoint", "usage", "actions"].map(key => <th key={key}>{t(key)}</th>)}
    </tr></thead>
    <tbody>{rows.map(({volume, refs}) => {
@@ -56,7 +56,7 @@ export default function VolumesView({ volumes, containers, query, busy, onDelete
      <td title={hasDate ? created.toLocaleString(i18n.language) : ""}>{hasDate ? <>{created.toLocaleDateString(i18n.language)}<small>{created.toLocaleTimeString(i18n.language)}</small></> : "-"}</td>
      <td><span className="dx-volume-text" title={volume.Mountpoint}>{volume.Mountpoint || "-"}</span></td>
      <td>{refs.length ? <ul className="dx-volume-usage">{refs.map(container => <li key={container.Id} title={containerName(container) + " (" + container.State.Status + ")"}>{containerName(container)} ({container.State.Status})</li>)}</ul> : t("unused")}</td>
-     <td><button type="button" title={t("delete")} aria-label={t("deleteVolume", {name: volume.Name})} className="btn-secondary dx-delete" disabled={busy || !!refs.length} onClick={() => onDelete([volume])}><FaTrash aria-hidden="true" /></button></td>
+     <td><button type="button" data-tooltip={t("delete")} aria-label={t("deleteVolume", {name: volume.Name})} className="btn-secondary dx-delete" disabled={busy || !!refs.length} onClick={() => onDelete([volume])}><FaTrash aria-hidden="true" /></button></td>
     </tr>;
    })}</tbody>
   </table></div>
