@@ -35,6 +35,14 @@ tasks:
     cmds:
       - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}
 
+  dev:navoro:
+    summary: Run Condui with a selected local Navoro checkout or revision
+    env:
+      NAVORO_DIR: '{{.NAVORO_DIR | default ""}}'
+      NAVORO_REF: '{{.NAVORO_REF | default ""}}'
+    cmds:
+      - node build/dev-navoro.mjs
+
   setup:docker:
     summary: Builds Docker image for cross-compilation (~800MB download)
     cmds:

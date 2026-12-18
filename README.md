@@ -348,6 +348,8 @@ Build the desktop app:
 wails3 build -config ./build/config.yml
 ```
 
+For a local Navoro checkout or a specific Git revision, see [Navoro development](docs/navoro-dev.md).
+
 ## Build Configuration
 
 `ssh-gui/backend/buildconfig/build.config.yaml` (gitignored; copy from `build.config.example.yaml`, or the

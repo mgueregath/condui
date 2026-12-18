@@ -15,7 +15,7 @@ tasks:
       # imports the navoro module, which `go mod tidy` still probes for
       # regardless of active tags — harmless now that navoro is public, but
       # kept so an offline/network-restricted environment doesn't fail tidy.
-      - go mod tidy -e
+      - if [ "$CONDUI_NAVORO_READY" != "1" ]; then go mod tidy -e; fi
 
   buildconfig:setup:
     summary: >
@@ -64,6 +64,9 @@ tasks:
       neither is available.
     internal: true
     run: once
+    # dev:navoro already supplied a private GOWORK and built the selected UI.
+    status:
+      - test "$CONDUI_NAVORO_READY" = "1"
     cmds:
       - cmd: powershell -NoProfile -Command "if (Test-Path 'backend/dbexplorer/go.mod') { if (-not (Test-Path 'go.work')) { go work init . backend/dbexplorer }; go work use . backend/dbexplorer } elseif (Test-Path '../../navoro/go.mod') { if (-not (Test-Path 'go.work')) { go work init . ../../navoro }; go work use . ../../navoro } else { if (Test-Path 'go.work') { Remove-Item 'go.work' -Force }; if (Test-Path 'go.work.sum') { Remove-Item 'go.work.sum' -Force } }"
         platforms: [windows]
@@ -92,7 +95,7 @@ tasks:
     internal: true
     run: once
     status:
-      - test -f backend/dbexplorer/core/frontend/dist/index.html || test ! -f backend/dbexplorer/go.mod
+      - test "$CONDUI_NAVORO_READY" = "1" || test -f backend/dbexplorer/core/frontend/dist/index.html || test ! -f backend/dbexplorer/go.mod
     cmds:
       - cd backend/dbexplorer/core/frontend && npm ci && npm run build
 
