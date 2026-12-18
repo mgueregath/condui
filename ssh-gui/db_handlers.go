@@ -31,6 +31,8 @@ func (a *App) handleDbApiConnect(w http.ResponseWriter, r *http.Request) {
 		User     string `json:"user"`
 		Password string `json:"password"`
 		Path     string `json:"path"`
+		Remember *bool  `json:"remember"`
+		UseSaved bool   `json:"useSaved"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		jsonErr(w, err.Error(), 400)
@@ -39,6 +41,22 @@ func (a *App) handleDbApiConnect(w http.ResponseWriter, r *http.Request) {
 	var connID string
 	var err error
 	normalized := dbmanager.NormalizeDbType(req.DbType)
+	var scope string
+	if normalized != "sqlite" && (req.Remember != nil || req.UseSaved) {
+		scope, err = a.dbCredentialScope(req.Session, req.DbType, req.Port)
+		if err != nil {
+			jsonErr(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if req.UseSaved {
+			saved, err := a.readDBCredentials(scope)
+			if err != nil || saved == nil || saved.User != req.User {
+				jsonErr(w, "Saved credentials unavailable", http.StatusConflict)
+				return
+			}
+			req.Password = saved.Password
+		}
+	}
 	switch {
 	case normalized == "sqlite":
 		session, ok := a.sessionManager.Get(req.Session)
@@ -56,7 +74,12 @@ func (a *App) handleDbApiConnect(w http.ResponseWriter, r *http.Request) {
 		jsonErr(w, err.Error(), 400)
 		return
 	}
-	jsonOK(w, map[string]string{"connId": connID})
+	response := map[string]any{"connId": connID}
+	if scope != "" && req.Remember != nil && !(req.UseSaved && *req.Remember) {
+		err = a.updateDBCredentials(scope, *req.Remember, dbmanager.Cred{User: req.User, Password: req.Password})
+		response["credentialsUpdated"] = err == nil
+	}
+	jsonOK(w, response)
 }
 
 func (a *App) handleDbApiDisconnect(w http.ResponseWriter, r *http.Request) {
@@ -152,47 +175,6 @@ func (a *App) handleDbApiQuery(w http.ResponseWriter, r *http.Request) {
 	}
 	result, _ := a.DbQuery(req.ConnID, req.DB, req.SQL)
 	jsonOK(w, result)
-}
-
-func (a *App) handleDbApiCredentials(w http.ResponseWriter, r *http.Request) {
-	switch r.Method {
-	case http.MethodGet:
-		dbType := r.URL.Query().Get("type")
-		port := r.URL.Query().Get("port")
-		key := dbType + ":" + port
-		creds := dbmanager.LoadCreds()
-		if c, ok := creds[key]; ok {
-			jsonOK(w, c)
-		} else {
-			jsonOK(w, dbmanager.Cred{})
-		}
-	case http.MethodPost:
-		var req struct {
-			Type     string `json:"type"`
-			Port     int    `json:"port"`
-			User     string `json:"user"`
-			Password string `json:"password"`
-		}
-		json.NewDecoder(r.Body).Decode(&req)
-		key := fmt.Sprintf("%s:%d", req.Type, req.Port)
-		creds := dbmanager.LoadCreds()
-		creds[key] = dbmanager.Cred{User: req.User, Password: req.Password}
-		dbmanager.SaveCreds(creds)
-		jsonOK(w, map[string]bool{"ok": true})
-	case http.MethodDelete:
-		var req struct {
-			Type string `json:"type"`
-			Port int    `json:"port"`
-		}
-		json.NewDecoder(r.Body).Decode(&req)
-		key := fmt.Sprintf("%s:%d", req.Type, req.Port)
-		creds := dbmanager.LoadCreds()
-		delete(creds, key)
-		dbmanager.SaveCreds(creds)
-		jsonOK(w, map[string]bool{"ok": true})
-	default:
-		jsonErr(w, "method not allowed", 405)
-	}
 }
 
 // ─── DB Explorer Wails-bound methods ─────────────────────────────────────────
